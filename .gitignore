@@ -1,0 +1,18 @@
+.gradle/
+.kotlin/
+.idea/
+**/build/
+**/.cxx/
+local.properties
+*.keystore
+*.jks
+output/
+.DS_Store
+# Fetched by app/build.gradle.kts (sherpa-onnx release AAR).
+app/libs/*.aar
+
+# Phonon voice native libs (xn-ptts), built locally; kept out of git for now.
+app/src/main/jniLibs/
+
+# The keepsake build's art (app/keepsake/res): fan art and stickers, never in git.
+app/keepsake/res/

@@ -1,0 +1,2 @@
+# Preserve verbatim upstream legal files, including their original whitespace.
+app/src/main/assets/credits/** -whitespace

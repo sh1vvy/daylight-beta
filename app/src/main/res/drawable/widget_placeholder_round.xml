@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Sky widget's picker preview: a dusk sky in a circle (a vector keeps it round when scaled to fit). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="160dp" android:height="160dp" android:viewportWidth="100" android:viewportHeight="100">
+    <path android:pathData="M50,0 A50,50 0 1,1 49.99,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="50" android:startY="0" android:endX="50" android:endY="100">
+                <item android:offset="0" android:color="#FF1D2142" />
+                <item android:offset="0.55" android:color="#FF5B3E5E" />
+                <item android:offset="1" android:color="#FFE8875A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group>
+    <clip-path android:pathData="M50,0 A50,50 0 1,1 49.99,0 Z" />
+    <path android:pathData="M30,86 m-26,0 a26,26 0 1,0 52,0 a26,26 0 1,0 -52,0">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="30" android:centerY="86" android:gradientRadius="26">
+                <item android:offset="0" android:color="#CCFFD69A" />
+                <item android:offset="0.35" android:color="#55FFB79A" />
+                <item android:offset="1" android:color="#00FFB79A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    </group>
+</vector>

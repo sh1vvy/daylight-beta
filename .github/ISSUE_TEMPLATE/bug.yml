@@ -1,0 +1,20 @@
+name: Something's broken
+description: A crash, a glitch, or something that doesn't do what it says
+body:
+  - type: textarea
+    id: what
+    attributes: { label: What happened?, description: What you were doing, and what you expected instead. }
+    validations: { required: true }
+  - type: input
+    id: phone
+    attributes: { label: Phone and Android version, placeholder: Galaxy S22, Android 16 }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Daylight version, description: At the bottom of Settings., placeholder: 0.1.0-beta.1 }
+    validations: { required: true }
+  - type: dropdown
+    id: account
+    attributes: { label: Signed in?, options: [Yes, No] }
+  - type: markdown
+    attributes: { value: "Please leave out cookies, keys and account details: issues are public." }

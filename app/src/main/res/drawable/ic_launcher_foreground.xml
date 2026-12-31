@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The flat white butterfly, 54dp wide in the 108dp adaptive canvas (inside the 66dp safe zone). -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/daylight_mark"
+    android:insetLeft="25%" android:insetRight="25%"
+    android:insetTop="32%" android:insetBottom="32%" />

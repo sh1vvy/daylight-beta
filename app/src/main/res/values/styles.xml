@@ -1,0 +1,20 @@
+<resources>
+    <style name="Theme.Daylight" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowActionModeOverlay">true</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowBackground">#222023</item>
+    </style>
+
+    <!--
+      The launch splash: AMOLED black with the white butterfly dead centre, in every theme. The app's
+      first frame is the same picture, and the launch plays on from there (Dawn.kt).
+    -->
+    <style name="Theme.Daylight.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#000000</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_butterfly</item>
+        <item name="postSplashScreenTheme">@style/Theme.Daylight</item>
+    </style>
+</resources>

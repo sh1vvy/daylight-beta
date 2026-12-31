@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">Daylight</string>
+    <string name="downloads_channel">Downloads</string>
+    <string name="playback_channel">Playback</string>
+    <string name="media_notification_dislike">Never play on this station</string>
+    <string name="home">Home</string><string name="search">Search</string><string name="library">Library</string>
+    <string name="your_music">Your music</string><string name="continue_listening">Continue listening</string>
+    <string name="find_song">Find a song</string><string name="start_listening">Start with something you love.</string>
+    <string name="liked_songs">Liked songs</string><string name="local_likes">Saved on this device</string>
+    <string name="no_likes">Songs you like will be ready here, even when the connection isn’t.</string>
+    <string name="search_hint">Songs or artists</string><string name="search_empty">Find your next listen.</string>
+    <string name="search_failure">Couldn’t refresh. Check your connection and try again.</string><string name="retry">Retry</string>
+    <string name="no_results">No songs found. Try another search.</string><string name="theme">Theme</string>
+    <string name="dark">Dark</string><string name="light">Light</string><string name="pink">Pink</string>
+    <string name="play">Play</string><string name="pause">Pause</string><string name="previous">Previous track</string><string name="next">Next track</string>
+    <string name="like">Like</string><string name="unlike">Unlike</string><string name="add_queue">Add to queue</string><string name="more">More options</string>
+    <string name="queue">Queue</string><string name="lyrics">Lyrics</string><string name="output">Audio output</string><string name="close">Close player</string>
+    <string name="shuffle">Shuffle</string><string name="repeat">Repeat</string><string name="autoplay">Autoplay</string>
+    <string name="remove">Remove</string><string name="clear_queue">Clear queue</string>
+    <string name="return_player">Return to player</string><string name="continue_playing">Continue playing</string>
+    <string name="queue_empty">Your queue is clear.</string><string name="reorder">Reorder</string><string name="earlier">Move earlier</string><string name="later">Move later</string>
+    <string name="playback_failure">Playback was interrupted. Check your connection and tap Play to retry.</string>
+    <string name="saved_search">Showing saved results</string><string name="buffering">Connecting…</string>
+    <string name="artwork">Album artwork</string><string name="no_lyrics">Lyrics will return with their dedicated provider integration.</string>
+    <string name="widget_open">Open Daylight</string>
+    <string name="widget_now_playing">Now playing</string><string name="widget_now_playing_description">What’s playing, lit by its cover.</string>
+    <string name="lock_artwork">Daylight</string><string name="lock_artwork_description">What’s playing fills the lock screen, moving when the album has a motion cover. The sky the rest of the time.</string>
+    <string name="widget_sky">Sky</string><string name="widget_sky_description">The sky as it is now, and something for the hour.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The launch splash's butterfly, flat white on black. The splash draws its icon in a 288dp square;
+  the insets leave the butterfly 96dp wide (a third) at its centre, exactly where Dawn.kt takes over.
+-->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/daylight_mark"
+    android:insetLeft="33.333%" android:insetRight="33.333%"
+    android:insetTop="38%" android:insetBottom="38%" />

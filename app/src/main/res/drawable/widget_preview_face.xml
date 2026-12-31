@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Now playing's picker preview: an ember cover's light, painted (no real artwork in the app). -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="22dp" />
+            <gradient android:angle="315" android:startColor="#FFC2381F" android:centerColor="#FF5A1218" android:endColor="#FF2A0E12" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="22dp" />
+            <gradient android:angle="270" android:startColor="#002A0E12" android:centerColor="#662A0E12" android:endColor="#FF2A0E12" />
+        </shape>
+    </item>
+</layer-list>

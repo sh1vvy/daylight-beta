@@ -1,0 +1,12 @@
+Google Play services Auth SDK
+Copyright Google LLC.
+
+Daylight uses com.google.android.gms:play-services-auth:22.0.0 for Google's native
+Android authorization UI and short-lived OAuth token cache. Google's applicable
+SDK/API terms govern this separately provided component.
+
+https://developers.google.com/terms
+https://developers.google.com/android/guides/overview
+
+No Google login page source, password interception, browser session export,
+third-party OAuth client credentials or TV device-authorization flow is included.

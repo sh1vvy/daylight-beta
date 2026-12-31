@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Daylight FM's shared stations: one broadcast per station and music region, which every phone in
+  // that region plays in step. A phone writes each next hour (songs and the host's words); this
+  // Worker keeps the log and voices the host once for everyone. Secrets: GATE_SECRET (challenges and tokens), and
+  // Daylight's own accounts, which never ship in the app: GEMINI_KEY, ELEVEN_KEY, LASTFM_SECRET.
+  "name": "daylight-fm",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-10-15",
+  "workers_dev": false,
+  "routes": [{ "pattern": "fm.streamdaylight.tech", "custom_domain": true }],
+  "durable_objects": {
+    "bindings": [{ "name": "AIR", "class_name": "Air" }, { "name": "DROP", "class_name": "Drop" }, { "name": "GATE", "class_name": "Gate" }, { "name": "SHELF", "class_name": "Shelf" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Air"] }, { "tag": "v2", "new_sqlite_classes": ["Drop"] }, { "tag": "v3", "new_sqlite_classes": ["Gate"] }, { "tag": "v4", "new_sqlite_classes": ["Shelf"] }],
+  // The gate (src/gate.js): only these signing certificates (SHA-256, hex) get in: the public release key, the debug and
+  // preview builds made on sh1vvy's Mac, and the keepsake build's own release key. UPDATE_SIGNERS:
+  // the keys whose builds also get a pass to /v1/update (the keepsake build only). FAMILY_SIGNERS:
+  // Daylight's own test and private builds, with more of the hosts' voices a day (src/limits.js).
+  "vars": {
+    "SIGNERS": "ab18e022aa2363cc8edbde7406b9e2ac8848d6a561a4b8c9a2253fc19502fd14,6e673ee0dfe35a4dc279c50b4548f1550d4fdb915e7b2329ef3475339ad51b37,7e49e294ed29044bb3b6c9d22655cd30bcccce9935cd13840a888504023c68d4",
+    "UPDATE_SIGNERS": "7e49e294ed29044bb3b6c9d22655cd30bcccce9935cd13840a888504023c68d4",
+    "FAMILY_SIGNERS": "6e673ee0dfe35a4dc279c50b4548f1550d4fdb915e7b2329ef3475339ad51b37,7e49e294ed29044bb3b6c9d22655cd30bcccce9935cd13840a888504023c68d4",
+    "LOCKED_ONLY": "true"
+  },
+  // The keepsake build's updates (private bucket; tools/publish-keepsake.sh writes it, /v1/update reads it).
+  "r2_buckets": [{ "binding": "UPDATES", "bucket_name": "daylight-keepsake" }],
+  "observability": { "enabled": true, "head_sampling_rate": 0.1 }
+}

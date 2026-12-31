@@ -1,0 +1,14 @@
+{
+  "name": "daylight-jam",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test 'test/*.test.js'",
+    "dev": "wrangler dev",
+    "smoke": "node test/smoke.js",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

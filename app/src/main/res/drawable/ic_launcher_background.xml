@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app icon background: the lens art's own near-black, so the mask edge never shows. -->
+<color xmlns:android="http://schemas.android.com/apk/res/android" android:color="#0A0A0A" />

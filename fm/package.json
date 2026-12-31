@@ -1,0 +1,17 @@
+{
+  "name": "daylight-fm",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test 'test/*.test.js'",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "dependencies": {
+    "asn1js": "^3.1.0",
+    "pkijs": "^3.4.3"
+  }
+}
