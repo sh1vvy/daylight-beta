@@ -33,6 +33,7 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.*
@@ -222,6 +223,7 @@ private fun SettingsMain(
   val crossfade by model.crossfade.collectAsStateWithLifecycle()
   val automix by model.automix.collectAsStateWithLifecycle()
   val startOnDiscover by model.startOnDiscover.collectAsStateWithLifecycle()
+  val homeAi by model.homeAi.collectAsStateWithLifecycle()
   val hostVoice by model.hostVoice.collectAsStateWithLifecycle()
   val downloads by model.downloads.collectAsStateWithLifecycle()
   val searches by model.recentSearches.collectAsStateWithLifecycle()
@@ -288,6 +290,13 @@ private fun SettingsMain(
         null,
         onClick = { if (weatherOn) appDetails() else permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION) },
       ) { DaylightSwitch(weatherOn) }
+      Hairline()
+      SettingRow(
+        Icons.Rounded.AutoAwesome,
+        "Home arranged by AI",
+        "Gemini gets a summary of what you play",
+        onClick = { model.setHomeAi(!homeAi) },
+      ) { DaylightSwitch(homeAi) }
       Hairline()
       SettingRow(
         Icons.Rounded.Explore,

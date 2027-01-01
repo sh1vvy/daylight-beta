@@ -527,7 +527,7 @@ private fun SpaceShell(
                 stageOrder = stageOrder,
                 onStageShown = model::stageShown,
                 onStagePlayed = model::stagePlayed,
-                onStageCandidates = model::orderStage,
+                onStageCandidates = model::arrangeHome,
                 phone = phone.takeUnless { online },
               )
             }

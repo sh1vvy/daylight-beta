@@ -4,6 +4,8 @@ package com.sh1vvy.daylight.next
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.sizeIn
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.repeatOnLifecycle
 import com.sh1vvy.daylight.next.design.morphOrClip
 import android.Manifest
@@ -398,7 +400,7 @@ internal fun HomeScreen(
   askWeather: Boolean = false,
   onWeatherAnswer: (Boolean) -> Unit = {},
   onWeatherRefresh: () -> Unit = {},
-  homeLine: String? = null,
+  homeLine: DaylightModel.HomeLine? = null,
   homeLinePending: Boolean = false,
   portraits: Map<String, String> = emptyMap(),
   loadPortrait: (String) -> Unit = {},
@@ -492,10 +494,12 @@ internal fun HomeScreen(
       settling = false
     }
   }
-  var held by remember(part) { mutableStateOf<List<String>?>(null) }
+  // Leaving the app ([left]) lets go of the order too, so one that came late is there on coming back.
+  var left by remember { mutableIntStateOf(0) }
+  var held by remember(part, left) { mutableStateOf<List<String>?>(null) }
   val cards =
     if (offline) dealt
-    else remember(dealt, stageTaste, stageOrder, settling) {
+    else remember(dealt, stageTaste, stageOrder, settling, left) {
       val ids = dealt.map { it.id }
       val pinned = dealt.firstOrNull { it.id.startsWith("habit:") }?.id
       val order =
@@ -523,8 +527,10 @@ internal fun HomeScreen(
     remember(part, now.dayOfWeek, weather?.conditions, weather?.temperature, hourSongs, repeat) {
       homeStatement(now, weather?.conditions, weather?.temperature, hourSongs, repeat)
     }
-  // The written line when there is one; Home's own sentence otherwise.
-  val candidateStatement = if (phone != null) offlineStatement(now, weather?.conditions, weather?.temperature, phone.size) else homeLine ?: ownWords
+  // The written line when there is one for now and it's about what leads, after Home's own words on the moment (which stay
+  // true as the weather and the day move on); Home's own sentence otherwise.
+  val written = homeLine?.takeIf { it.part == part && (cards.isEmpty() || cards.first().id == it.lead) }?.let { "${homeMoment(now, weather?.conditions, weather?.temperature)} ${it.text}" }
+  val candidateStatement = if (phone != null) offlineStatement(now, weather?.conditions, weather?.temperature, phone.size) else written ?: ownWords
   // On opening, the sentence waits for the launch butterfly to land and for your listening (at
   // most 3 s after landing), then locks in for this part of the day so it never mutates on screen.
   val landed = Dawn.landed
@@ -543,6 +549,11 @@ internal fun HomeScreen(
   if (wordsReady && (settledStatement == null || settledPart != part)) {
     settledPart = part
     settledStatement = candidateStatement
+  }
+  // Leaving the app lets go of it: coming back, Home speaks with what it knows by then.
+  LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+    settledStatement = null
+    left++
   }
   val statement = settledStatement ?: candidateStatement
   // Around now: the songs you play at this hour; with too little history, songs to start from.

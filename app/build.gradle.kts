@@ -24,7 +24,7 @@ android {
         // Published builds (tools/publish-keepsake.sh) pass a versionCode that only ever goes up and
         // a versionName with the publish number; everything else stays at the base version.
         versionCode = providers.gradleProperty("daylightVersionCode").orNull?.toInt() ?: 5
-        versionName = providers.gradleProperty("daylightVersionName").orNull ?: "0.1.0-beta.1"
+        versionName = providers.gradleProperty("daylightVersionName").orNull ?: "0.1.0-beta.2"
         // No keys to Daylight's own accounts ship in the app: Gemini, ElevenLabs, the Last.fm secret
         // and Daylight FM's server live behind the gate (fm/src/gate.js), which only lets in this
         // app, signed by our key, on a locked phone. local.properties holds what the server needs.

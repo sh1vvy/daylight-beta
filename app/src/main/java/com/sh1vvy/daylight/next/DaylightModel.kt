@@ -477,11 +477,12 @@ class DaylightModel(application: Application) : AndroidViewModel(application) {
     value.sunset?.takeIf { it in 15 * 60..22 * 60 }?.let { com.sh1vvy.daylight.next.design.DaylightSky.sunset = it }
   }
 
-  // Home's sentence is Home's own (homeStatement): plain, written from what's real, there at once.
-  // A model-written line read like its prompt's example ("…the hour you play them most"), took up
-  // to 25 s and arrived after Home had spoken, so it's no longer asked for. [homeLine] stays empty
-  // so Home's wiring is unchanged if a better writer comes along.
-  private val homeLineMutable = MutableStateFlow<String?>(null)
+  /** The language model's words on the suggestion Home leads with ([lead]), for the part of the day they were written in. */
+  data class HomeLine(val part: DayPart, val text: String, val lead: String)
+
+  // Home speaks at once in its own words (homeStatement) and never waits for these: they take the
+  // second half of its sentence when they're already here, or the next time Home is opened.
+  private val homeLineMutable = MutableStateFlow<HomeLine?>(null)
   val homeLine = homeLineMutable.asStateFlow()
 
   private val homeLinePendingMutable = MutableStateFlow(true)
@@ -740,37 +741,67 @@ class DaylightModel(application: Application) : AndroidViewModel(application) {
 
   private val stageOrderMutable = MutableStateFlow<StageOrder?>(null)
   val stageOrder = stageOrderMutable.asStateFlow()
-  private var stageOrderJob: Job? = null
-  private var stageOrderAsked: String? = null
+  private var arrangeJob: Job? = null
+  // The day and part Home was last arranged for, and when that was last tried.
+  private var arranged: String? = null
+  private var arrangeTried = 0L
+  private var lastCandidates: Pair<DayPart, List<com.sh1vvy.daylight.next.data.HomeOrder.Candidate>>? = null
+
+  private val homeAiMutable = MutableStateFlow(true)
+  /** Whether Gemini may arrange Home (on unless turned off in Settings). */
+  val homeAi = homeAiMutable.asStateFlow()
+
+  init {
+    viewModelScope.launch { homeAiMutable.value = runCatching { app.library.setting(HOME_AI_KEY) }.getOrNull() != "0" }
+  }
+
+  fun setHomeAi(on: Boolean) {
+    homeAiMutable.value = on
+    if (!on) {
+      arrangeJob?.cancel()
+      arranged = null
+      stageOrderMutable.value = null
+      homeLineMutable.value = null
+    }
+    viewModelScope.launch {
+      runCatching { app.library.setting(HOME_AI_KEY, if (on) "1" else "0") }
+      if (on) lastCandidates?.let { (part, candidates) -> arrangeHome(part, candidates) }
+    }
+  }
 
   /**
-   * Asks for an order of Home's [candidates] once there are three days of listening to go on: the
-   * facts of the log, the weather and what you've taken from Home before. Once per candidate set
-   * and part of the day, cached for the day.
+   * Has Home's [candidates] put in order and a sentence written for what leads, once there are
+   * three days of listening to go on: from the facts of the log, the weather and what you've taken
+   * from Home before. Once for each part of a day, then kept; a failure is tried again after a while.
    */
-  internal fun orderStage(part: DayPart, candidates: List<com.sh1vvy.daylight.next.data.HomeOrder.Candidate>) {
-    // What you play goes to Google for this, so it's only ever done with a key of your own.
-    val key = app.hostWordsKey.ifBlank { return }
+  internal fun arrangeHome(part: DayPart, candidates: List<com.sh1vvy.daylight.next.data.HomeOrder.Candidate>) {
     if (candidates.size < 3) return
+    lastCandidates = part to candidates
     val zone = java.time.ZoneId.systemDefault()
-    val listens = listensMutable.value
     val today = java.time.LocalDate.now()
-    val cacheKey = "$today|$part|${candidates.map { it.id }.sorted().joinToString(",")}"
-    if (stageOrderAsked == cacheKey) return
-    stageOrderAsked = cacheKey
-    stageOrderJob?.cancel()
-    stageOrderJob =
+    val key = "$today|$part"
+    if (arranged == key) return
+    arrangeJob?.cancel()
+    arrangeJob =
       viewModelScope.launch {
-        if (withContext(Dispatchers.Default) { listeningDays(listens, zone) } < 3) {
-          stageOrderAsked = null
-          return@launch
-        }
-        val saved = runCatching { org.json.JSONObject(app.library.setting(STAGE_ORDER_KEY) ?: "{}") }.getOrNull()
-        if (saved?.optString("key") == cacheKey) {
+        // The choice and the listening first; and the suggestions still arriving settle for a moment,
+        // each change starting this again, so the one request is about all of them.
+        if (runCatching { app.library.setting(HOME_AI_KEY) }.getOrNull() == "0") return@launch
+        listensLoaded.first { it }
+        val saved = runCatching { org.json.JSONObject(app.library.setting(HOME_ARRANGED_KEY) ?: "{}") }.getOrNull()
+        if (saved?.optString("key") == key) {
           val ids = saved.optJSONArray("ids")?.let { a -> (0 until a.length()).map(a::getString) }.orEmpty()
-          if (ids.isNotEmpty()) stageOrderMutable.value = StageOrder(part, ids)
+          arranged = key
+          showArranged(part, ids.ifEmpty { null }, saved.optString("line").ifBlank { null }, saved.optString("lead"))
           return@launch
         }
+        delay(700)
+        val listens = listensMutable.value
+        if (withContext(Dispatchers.Default) { listeningDays(listens, zone) } < 3) return@launch
+        if (System.currentTimeMillis() - arrangeTried < ARRANGE_AGAIN_MS) return@launch
+        arrangeTried = System.currentTimeMillis()
+        // Asked for: nothing that changes on Home from here on asks a second time.
+        arranged = key
         val weather = weatherMutable.value
         val day = today.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, java.util.Locale.ENGLISH)
         val moment =
@@ -778,16 +809,36 @@ class DaylightModel(application: Application) : AndroidViewModel(application) {
             "$day ${if (part == DayPart.LATE) "late at night" else part.name.lowercase()}, ${java.time.LocalTime.now().hour}:00",
             weather?.let { "Weather: ${it.conditions.label.lowercase()}, ${it.temperature}°" },
           )
-        val (skips, facts) = withContext(Dispatchers.Default) { skipRates(listens).filterValues { it >= .5f }.keys.take(3) to listeningFacts(listens, System.currentTimeMillis(), zone) }
-        val listening = facts + listOfNotNull(skips.takeIf { it.isNotEmpty() }?.let { "Artists they often skip: ${it.joinToString(", ")}" })
-        val prompt = com.sh1vvy.daylight.next.data.HomeOrder.prompt(moment, listening, candidates, stageTasteMutable.value)
-        val reply = withTimeoutOrNull(30_000) { com.sh1vvy.daylight.next.data.HomeWords.write(key, com.sh1vvy.daylight.next.BuildConfig.GEMINI_MODEL, prompt, com.sh1vvy.daylight.next.data.HomeOrder.SYSTEM) }
-        val ids = com.sh1vvy.daylight.next.data.HomeOrder.parse(reply, candidates)
-        if (ids != null) {
-          stageOrderMutable.value = StageOrder(part, ids)
-          runCatching { app.library.setting(STAGE_ORDER_KEY, org.json.JSONObject().put("key", cacheKey).put("ids", org.json.JSONArray(ids)).toString()) }
+        val (skips, listening) =
+          withContext(Dispatchers.Default) {
+            // The last song played is no longer that by the time the sentence is read again.
+            skipRates(listens).filterValues { it >= .5f }.keys.take(3) to listeningFacts(listens, System.currentTimeMillis(), zone).mapNotNull { fact ->
+              // Only the song's own fact carries a title; the others' brackets are theirs.
+              if (fact.startsWith("Last song they played")) null else if (fact.startsWith("On repeat")) com.sh1vvy.daylight.next.data.HomeOrder.spoken(fact) else fact
+            }
+          }
+        val said = candidates.map { it.copy(title = com.sh1vvy.daylight.next.data.HomeOrder.spoken(it.title)) }
+        val prompt = com.sh1vvy.daylight.next.data.HomeOrder.prompt(moment, listening, skips, said, stageTasteMutable.value)
+        val reply =
+          withTimeoutOrNull(30_000) {
+            com.sh1vvy.daylight.next.data.HomeWords.home(app.hostWordsKey, com.sh1vvy.daylight.next.BuildConfig.GEMINI_MODEL, prompt, com.sh1vvy.daylight.next.data.HomeOrder.SYSTEM)
+          }
+        if (reply == null) {
+          arranged = null
+          return@launch
+        }
+        val (ids, line, lead) = com.sh1vvy.daylight.next.data.HomeOrder.parse(reply, listening, said)
+        if (line == null) android.util.Log.i("Home", "the written line didn't hold up")
+        showArranged(part, ids, line, lead.orEmpty())
+        runCatching {
+          app.library.setting(HOME_ARRANGED_KEY, org.json.JSONObject().put("key", key).put("ids", org.json.JSONArray(ids.orEmpty())).put("line", line.orEmpty()).put("lead", lead.orEmpty()).toString())
         }
       }
+  }
+
+  private fun showArranged(part: DayPart, ids: List<String>?, line: String?, lead: String) {
+    stageOrderMutable.value = ids?.let { StageOrder(part, it) }
+    homeLineMutable.value = line?.let { HomeLine(part, it, lead) }
   }
 
   /**
@@ -2275,7 +2326,10 @@ class DaylightModel(application: Application) : AndroidViewModel(application) {
 
 private const val STAGE_TASTE_KEY = "stage-taste-v1"
 private const val GENRES_DAY_KEY = "genres-fetched-day"
-private const val STAGE_ORDER_KEY = "stage-order-v1"
+private const val HOME_ARRANGED_KEY = "home-arranged"
+private const val HOME_AI_KEY = "home-ai"
+/** How long after a failed try Home is arranged again. */
+private const val ARRANGE_AGAIN_MS = 10 * 60_000L
 
 /** "kind:shown:played;…" */
 private fun encodeTaste(taste: Map<String, Taken>) = taste.entries.joinToString(";") { (k, t) -> "$k:${t.shown}:${t.played}" }

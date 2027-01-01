@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.2
+
+- Home's sentence and the order of its suggestions are now done by AI for everyone, refreshed for each part of the day. Google's Gemini gets a short summary of your recent listening for it. Turn it off in Settings, under Look.
+- A radio link that fails no longer uses up one of the day's free ones.
+
 ## 0.1.0-beta.1
 
 The first public beta.

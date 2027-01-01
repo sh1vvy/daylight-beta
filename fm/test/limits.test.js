@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { BUDGET, LIMITS, STATION_AIR, allowance, enforced } from '../src/limits.js';
+import { BUDGET, LIMITS, STATION_AIR, allowance, enforced, unanswered } from '../src/limits.js';
 
 test('limits hold unless someone turns them off by name', () => {
   assert.equal(enforced({}), true);
@@ -19,7 +19,7 @@ test('a public install gets a taste, never an ElevenLabs voice, and nothing unkn
 });
 
 test('everyone together has a ceiling on every paid kind, and one station cannot take it all', () => {
-  for (const kind of ['words', 'speech', 'eleven', 'air']) assert.ok(BUDGET[kind] > 0);
+  for (const kind of ['home', 'words', 'speech', 'eleven', 'air']) assert.ok(BUDGET[kind] > 0);
   assert.ok(BUDGET.speech > LIMITS.speech);
   assert.ok(STATION_AIR < BUDGET.air);
 });
@@ -27,4 +27,13 @@ test('everyone together has a ceiling on every paid kind, and one station cannot
 test('no request can talk its way past the limits', () => {
   const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
   assert.ok(!/X-Daylight-Build/i.test(worker));
+});
+
+test('Home gets one request for each part of the day', () => {
+  assert.equal(allowance('home', false), 4);
+});
+
+test('only the model\'s own trouble is given back', () => {
+  for (const status of [404, 429, 500, 503]) assert.ok(unanswered(status));
+  for (const status of [200, 400, 403]) assert.ok(!unanswered(status));
 });

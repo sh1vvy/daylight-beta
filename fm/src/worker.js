@@ -5,7 +5,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Nope, STATIONS, empty, extend, pruned, validRegion, view } from './air.js';
 import { Refused, attest, challenge, holder, token, validInstall } from './gate.js';
-import { BUDGET, STATION_AIR, allowance, enforced } from './limits.js';
+import { BUDGET, STATION_AIR, allowance, enforced, unanswered } from './limits.js';
 import { renderFmPage } from './page.js';
 import { MAX_SHARE_BYTES, cleanSnapshot, newShareId, validShareId } from './shares.js';
 
@@ -18,6 +18,8 @@ const DROP_TYPES = { 'audio/wav': 'wav', 'audio/mpeg': 'mp3' };
 const WORD_MODELS = new Set(['gemini-3.5-flash-lite', 'gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.1-flash-lite']);
 const SPEECH_MODELS = new Set(['gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts']);
 const SPEECH_MODEL = 'gemini-3.8-flash-lite-tts';
+// Home's sentence and order: the cheapest models only, the next one when the first is busy.
+const HOME_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'];
 // Bumped when the way links are voiced changes, so clips made the old way are voiced again.
 const SPEECH_FORMAT = 2;
 // Posts a phone may make an hour (a phone writes about one an hour per station it plays).
@@ -84,12 +86,20 @@ export default {
         const install = await caller(request, env);
         const speech = SPEECH_MODELS.has(gemini[1]);
         if (!speech && !WORD_MODELS.has(gemini[1])) throw new Nope('invalid', 'Model not offered.');
-        const body = await small(request, 60_000);
-        if (body.tools || body.toolConfig || body.cachedContent) throw new Nope('invalid', 'Not offered.');
-        if (body.generationConfig) body.generationConfig.maxOutputTokens = Math.min(Number(body.generationConfig.maxOutputTokens) || 600, 2_000);
-        await use(env, install, speech ? 'speech' : 'words');
-        return forward(await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${gemini[1]}:generateContent`, {
-          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY }, body: JSON.stringify(body) }));
+        const body = plain(await small(request, 60_000), 2_000);
+        return forward(await paid(env, install, speech ? 'speech' : 'words', () => generate(env, gemini[1], body)));
+      }
+      if (url.pathname === '/v1/home' && request.method === 'POST') {
+        const install = await caller(request, env);
+        const body = plain(await small(request, 20_000), 300);
+        return forward(await paid(env, install, 'home', async () => {
+          let answer;
+          for (const model of HOME_MODELS) {
+            answer = await generate(env, model, body);
+            if (!unanswered(answer.status)) break;
+          }
+          return answer;
+        }));
       }
       if (url.pathname === '/v1/eleven/subscription' && request.method === 'GET') {
         const install = await caller(request, env);
@@ -247,9 +257,38 @@ async function caller(request, env) {
 /** Counts one [kind] of use for [who] today; refused past its daily limit, or everyone's together. */
 async function use(env, who, kind) {
   if (!enforced(env)) return;
-  if (!(await env.GATE.get(env.GATE.idFromName(who)).count(kind))) throw new Nope('slow_down', 'That is enough for today.', 429);
-  if (BUDGET[kind] && !(await env.GATE.get(env.GATE.idFromName('everyone')).spend(kind, BUDGET[kind]))) throw new Nope('all_used', "Today's share is used up. Your own key has no limit.", 429);
+  const own = env.GATE.get(env.GATE.idFromName(who));
+  if (!(await own.count(kind))) throw new Nope('slow_down', 'That is enough for today.', 429);
+  if (BUDGET[kind] && !(await env.GATE.get(env.GATE.idFromName('everyone')).spend(kind, BUDGET[kind]))) {
+    await own.giveBack(kind);
+    throw new Nope('all_used', "Today's share is used up. Your own key has no limit.", 429);
+  }
 }
+
+/** Counts one [kind] for [who] and makes the [request]; what never got an answer isn't held against them. */
+async function paid(env, who, kind, request) {
+  await use(env, who, kind);
+  let answer;
+  try {
+    answer = await request();
+    return answer;
+  } finally {
+    if (enforced(env) && (!answer || unanswered(answer.status))) {
+      await env.GATE.get(env.GATE.idFromName(who)).giveBack(kind);
+      if (BUDGET[kind]) await env.GATE.get(env.GATE.idFromName('everyone')).giveBack(kind);
+    }
+  }
+}
+
+/** A request for words or speech and nothing more, its answer no longer than [most] tokens. */
+function plain(body, most) {
+  if (body.tools || body.toolConfig || body.cachedContent) throw new Nope('invalid', 'Not offered.');
+  body.generationConfig = { ...body.generationConfig, maxOutputTokens: Math.min(Number(body.generationConfig?.maxOutputTokens) || 600, most) };
+  return body;
+}
+
+const generate = (env, model, body) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+  method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY }, body: JSON.stringify(body) });
 
 async function small(request, max = 2_000) {
   const text = await request.text();
@@ -288,6 +327,13 @@ export class Gate extends DurableObject {
     await this.ctx.storage.put(key, used + 1);
     if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm((day + 2) * 86_400_000);
     return true;
+  }
+
+  /** One [kind] counted today that came to nothing. */
+  async giveBack(kind) {
+    const key = `${Math.floor(Date.now() / 86_400_000)}:${kind}`;
+    const used = (await this.ctx.storage.get(key)) ?? 0;
+    if (used > 0) await this.ctx.storage.put(key, used - 1);
   }
 
   async alarm() {
